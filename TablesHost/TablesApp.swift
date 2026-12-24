@@ -50,9 +50,9 @@ struct TablesApp: App {
             CommandGroup(after: .appInfo) {
                 Button("Check for Updates…") {
                     UpdateChecker.check(
-                        repo: "passs0/Tables",
+                        repo: "passs0/tables",
                         appName: "Tables",
-                        fallbackURL: URL(string: "https://github.com/passs0/Tables/actions")
+                        fallbackURL: URL(string: "https://github.com/passs0/tables/actions")
                     )
                 }
             }
