@@ -1,9 +1,13 @@
-name: Build Tables
+name: Build & Release Tables
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -11,7 +15,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Select Xcode
         run: |
@@ -44,10 +48,29 @@ jobs:
         run: |
           mkdir -p dist
           cp -R build/Build/Products/Release/Tables.app dist/
-          cd dist && zip -r Tables.zip Tables.app
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" dist/Tables.app/Contents/Info.plist 2>/dev/null || echo "2.0.3")
+          DMG_NAME="tables-v${VERSION}.dmg"
+          mkdir -p dist/dmg_stage
+          ditto dist/Tables.app dist/dmg_stage/Tables.app
+          ln -s /Applications dist/dmg_stage/Applications
+          hdiutil create -volname "Tables" -srcfolder dist/dmg_stage -ov -format UDZO "dist/$DMG_NAME"
+          codesign --force --sign - "dist/$DMG_NAME"
+          rm -rf dist/dmg_stage
+          echo "DMG_NAME=$DMG_NAME" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Upload Build Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: Tables-macOS
-          path: dist/Tables.zip
+          path: dist/${{ env.DMG_NAME }}
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ env.DMG_NAME }}
+          name: "Tables v${{ env.VERSION }}"
+          draft: false
+          prerelease: false
+          generate_release_notes: true
