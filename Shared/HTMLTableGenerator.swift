@@ -4,7 +4,11 @@ import SwiftUI
 
 /// Generates email-safe inline-styled HTML tables and copies them to the macOS pasteboard.
 enum HTMLTableGenerator {
-    enum TableTheme: String, CaseIterable, Identifiable {
+    /// Tracks the pasteboard `changeCount` from our own `copyToPasteboard` call
+    /// so we don't prompt the user to re-import a table they just copied from Tables.
+    private(set) static var lastCopiedChangeCount: Int?
+
+    enum TableTheme: String, CaseIterable, Identifiable, Codable {
         case classic = "Classic"
         case appleBlue = "Apple Blue"
         case minimal = "Minimal"
@@ -62,7 +66,7 @@ enum HTMLTableGenerator {
         }
     }
 
-    enum CellAlignment: String, CaseIterable, Identifiable {
+    enum CellAlignment: String, CaseIterable, Identifiable, Codable {
         case leading = "Left"
         case center = "Center"
         case trailing = "Right"
@@ -94,7 +98,7 @@ enum HTMLTableGenerator {
         }
     }
 
-    struct StyleOptions: Equatable {
+    struct StyleOptions: Equatable, Codable {
         var hasHeaderRow: Bool = true
         var showBorders: Bool = true
         var zebraStriping: Bool = false
@@ -169,8 +173,11 @@ enum HTMLTableGenerator {
 
     /// Parses CSV (including quoted fields), TSV, or Markdown pipe-table text into a 2D array of cells.
     static func parseText(_ input: String) -> [[String]] {
-        let lines = input
-            .components(separatedBy: .newlines)
+        let normalized = input
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+        let lines = normalized
+            .components(separatedBy: "\n")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
 
@@ -183,8 +190,8 @@ enum HTMLTableGenerator {
                 let cells = trimmed.components(separatedBy: "|").map {
                     $0.trimmingCharacters(in: .whitespaces)
                 }
-                let isSeparator = cells.allSatisfy { cell in
-                    !cell.isEmpty && cell.allSatisfy { $0 == "-" || $0 == ":" }
+                let isSeparator = !cells.isEmpty && cells.allSatisfy { cell in
+                    !cell.isEmpty && cell.allSatisfy { $0 == "-" || $0 == ":" || $0 == " " }
                 }
                 return isSeparator ? nil : cells
             }
@@ -203,6 +210,26 @@ enum HTMLTableGenerator {
         // Comma-separated with RFC-4180 quote awareness
         let parsed = lines.map(parseCSVLine)
         return normalizeColumnCount(parsed)
+    }
+
+    /// Detects whether `input` looks like structured tabular data (Markdown pipe table, TSV, or multi-row CSV)
+    /// and returns the parsed cells if so, or `nil` for ordinary prose.
+    static func detectTabularText(_ input: String) -> [[String]]? {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        let parsed = parseText(trimmed)
+        let rowCount = parsed.count
+        let colCount = parsed.first?.count ?? 0
+        guard rowCount >= 1, colCount >= 2 else { return nil }
+
+        // Markdown pipe table or TSV is unambiguously tabular even on 1 row.
+        if trimmed.contains("|") || trimmed.contains("\t") {
+            return parsed
+        }
+
+        // For comma-separated text, require at least 2 rows so a normal sentence with a comma isn't flagged.
+        return rowCount >= 2 ? parsed : nil
     }
 
     /// Writes HTML, RTF, and Markdown plain-text representations to `NSPasteboard.general`
@@ -234,7 +261,11 @@ enum HTMLTableGenerator {
         }
 
         item.setString(makeMarkdown(rows: rows), forType: .string)
-        return pasteboard.writeObjects([item])
+        let success = pasteboard.writeObjects([item])
+        if success {
+            lastCopiedChangeCount = pasteboard.changeCount
+        }
+        return success
     }
 
     private static func parseCSVLine(_ line: String) -> [String] {

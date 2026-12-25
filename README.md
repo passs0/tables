@@ -9,13 +9,14 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/passs0/tables/releases/latest"><img src="https://img.shields.io/github/v/release/passs0/tables?label=Latest%20Release&color=007AFF" alt="Latest Release" /></a>
   <img src="https://img.shields.io/badge/macOS-13.0%2B%20%7C%20Apple%20Silicon%20%26%20Intel-black?logo=apple" alt="macOS 13.0+" />
   <img src="https://img.shields.io/badge/framework-MailKit%20%7C%20SwiftUI-blue" alt="Frameworks" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" /></a>
 </p>
 
 <p align="center">
-  <img src="assets/preview_playground.png" width="520" alt="Tables Editor" />
+  <img src="assets/preview_playground.png" width="680" alt="Tables Mail Compose Extension" />
   <br/><br/>
   <img src="assets/preview_setup.png" width="520" alt="Tables Setup" />
 </p>
@@ -25,7 +26,9 @@
 ## What it does
 
 - **Grid editor:** Add/delete rows and columns, edit cells with `Tab` navigation, and preview header styling, zebra striping, borders, and alignment live.
-- **Import data:** Switch to the **Import** tab to paste CSV, TSV, or Markdown pipe tables and load them into the grid.
+- **Paste-to-table:** Paste CSV, TSV, or Markdown pipe tables directly in Mail compose (`⌘⇧V` or the one-click clipboard banner), or edit raw text in the **Import** tab.
+- **Cell formulas:** Use `=SUM(...)`, `=AVG(...)`, and `=COUNT(...)` over cell ranges (e.g. `=SUM(B2:B4)`), with live evaluation and an `fx` quick-insert menu.
+- **Table templates:** Save your favorite table layouts and formulas as reusable templates, or start from built-in templates.
 - **Insert into Mail:** Press `⌘↩` (or click **Copy Table**) to copy the styled HTML table (with RTF and Markdown fallbacks), then press `⌘V` in your email.
 
 > MailKit extensions are sandboxed and cannot mutate the email DOM directly, so Tables uses clipboard copy-and-paste.

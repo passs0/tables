@@ -29,7 +29,7 @@ struct TablesApp: App {
                     TableBuilderView()
                 }
             }
-            .frame(width: 560, height: 430)
+            .frame(width: 580, height: 440)
             .navigationTitle(section == .setup ? "" : "Tables")
             .toolbar {
                 ToolbarItem(placement: .principal) {
